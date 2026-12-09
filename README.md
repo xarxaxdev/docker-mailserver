@@ -75,3 +75,18 @@ the same DKIM record valid.
 - Porkbun API-based DNS management needs API access enabled on the domain and a key
   with the `dns` scope. Not needed with this stack.
 - Server logs "You need at least one mail account" and exits: create the account first.
+
+# In case of needing to migrate
+```
+# old VPS
+cd ~/dockerms-repo && ./mail.sh down
+podman unshare tar -C ~/dockerms-repo -czf /tmp/mail-backup.tgz data config
+scp /tmp/mail-backup.tgz new-vps:/tmp/
+
+# new VPS (after bootstrap.sh, setup.sh, and the repo is cloned)
+podman unshare tar -C ~/dockerms-repo -xzf /tmp/mail-backup.tgz
+cd ~/dockerms-repo && ./mail.sh up
+
+
+
+```
