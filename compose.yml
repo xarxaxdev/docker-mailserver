@@ -18,7 +18,16 @@ services:
       # Let's Encrypt cert exported by Traefik's certs-dumper
       - certs:/certs:ro
       - /etc/localtime:/etc/localtime:ro
-    networks: [backend]
+    networks: [backend, web]
+    # No web UI here. These labels only make Traefik request and renew the
+    # Let's Encrypt cert for mail.xarxax.xyz (HTTP-01); traefik-certs-dumper exports it.
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.mail.rule=Host(`mail.xarxax.xyz`)
+      - traefik.http.routers.mail.entrypoints=websecure
+      - traefik.http.routers.mail.tls.certresolver=le
+      - traefik.http.services.mail.loadbalancer.server.port=8080
 
 volumes:
   certs:
@@ -27,3 +36,6 @@ volumes:
 
 networks:
   backend: {}
+  web:
+    name: web
+    external: true
