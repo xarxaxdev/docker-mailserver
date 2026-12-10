@@ -2,20 +2,25 @@
 # Helper for the mailserver repo. Works whether or not the container is running,
 # because it edits ./config, which the running server watches for changes.
 set -euo pipefail
-cd "$(dirname "$0")"
+SELF=$(readlink -f "$0")        # resolve before cd, so calling ourselves works
+cd "$(dirname "$SELF")"
 
 IMAGE=ghcr.io/docker-mailserver/docker-mailserver:latest
 
+# --env-file makes the helper use Rspamd (ENABLE_RSPAMD=1) instead of OpenDKIM
 dms() {
-  podman run --rm -i -v "$PWD/config:/tmp/docker-mailserver" "$IMAGE" setup "$@"
+  podman run --rm -i --env-file mailserver.env \
+    -v "$PWD/config:/tmp/docker-mailserver" "$IMAGE" setup "$@"
 }
 
 usage() {
   cat <<EOF
 usage: ./mail.sh <command>
   add-user <addr>            create a mailbox (prompts for password)
+  del-user <addr>            delete a mailbox account (mail files stay in data/)
   alias <alias> <target>     add an alias
-  dkim                       generate DKIM keys and print the DNS record
+  dkim                       generate DKIM keys (if missing) and print the DNS value
+  dkim-js                    print "var DKIM = ..." for dnscontrol (dkim.js)
   up | down | logs           manage the container
   list                       list mailboxes
 EOF
@@ -39,7 +44,12 @@ case "$cmd" in
   dkim)
     dms config dkim
     echo "--- DKIM TXT value ---"
-    "$0" dkim-js | sed 's/^var DKIM = "//; s/";$//'
+    bash "$SELF" dkim-js | sed 's/^var DKIM = "//; s/";$//'
+    ;;
+  dkim-js)
+    f=$(compgen -G 'config/rspamd/dkim/*.public.dns.txt' | head -1) || true
+    [[ -n $f ]] || { echo "no DKIM key yet, run: $SELF dkim" >&2; exit 1; }
+    printf 'var DKIM = "%s";\n' "$(grep -o '"[^"]*"' "$f" | tr -d '"\n')"
     ;;
   list)
     dms email list
@@ -57,4 +67,4 @@ case "$cmd" in
   *)
     usage
     ;;
-esac
+esac  
