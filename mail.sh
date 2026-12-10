@@ -38,8 +38,8 @@ case "$cmd" in
     ;;
   dkim)
     dms config dkim
-    echo "--- publish this as a TXT record ---"
-    cat config/rspamd/dkim/*.txt 2>/dev/null || echo "(no .txt found, check config/)"
+    echo "--- DKIM TXT value ---"
+    "$0" dkim-js | sed 's/^var DKIM = "//; s/";$//'
     ;;
   list)
     dms email list
