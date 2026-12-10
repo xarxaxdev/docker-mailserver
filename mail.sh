@@ -30,6 +30,9 @@ case "$cmd" in
     read -rsp "password for $addr: " pw; echo
     dms email add "$addr" "$pw"
     ;;
+  del-user)
+    dms email del -y "${1:?address required}"
+    ;;
   alias)
     dms alias add "${1:?alias required}" "${2:?target required}"
     ;;
