@@ -41,13 +41,12 @@ case "$cmd" in
   alias)
     dms alias add "${1:?alias required}" "${2:?target required}"
     ;;
-
   dkim)
-    dms config dkim
+    compgen -G 'config/rspamd/dkim/*.public.dns.txt' >/dev/null || dms config dkim
     echo "--- DKIM TXT value ---"
     bash "$SELF" dkim-js | sed 's/^var DKIM = "//; s/";$//'
     ;;
-  dkim-js)
+ dkim-js)
     f=$(compgen -G 'config/rspamd/dkim/*.public.dns.txt' | head -1) || true
     [[ -n $f ]] || { echo "no DKIM key yet, run: $SELF dkim" >&2; exit 1; }
     val=$(tr -d '\n' < "$f")
@@ -69,5 +68,6 @@ case "$cmd" in
     ;;
   *)
     usage
+    exit 1
     ;;
 esac  
