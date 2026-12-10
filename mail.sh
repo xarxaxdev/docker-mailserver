@@ -41,6 +41,7 @@ case "$cmd" in
   alias)
     dms alias add "${1:?alias required}" "${2:?target required}"
     ;;
+
   dkim)
     dms config dkim
     echo "--- DKIM TXT value ---"
@@ -49,9 +50,11 @@ case "$cmd" in
   dkim-js)
     f=$(compgen -G 'config/rspamd/dkim/*.public.dns.txt' | head -1) || true
     [[ -n $f ]] || { echo "no DKIM key yet, run: $SELF dkim" >&2; exit 1; }
-    printf 'var DKIM = "%s";\n' "$(grep -o '"[^"]*"' "$f" | tr -d '"\n')"
+    val=$(tr -d '\n' < "$f")
+    [[ $val == v=DKIM1* ]] || { echo "unexpected DKIM file format: $f" >&2; exit 1; }
+    printf 'var DKIM = "%s";\n' "$val"
     ;;
-  list)
+ list)
     dms email list
     ;;
   up)
