@@ -49,8 +49,11 @@ Check against Porkbun's own nameserver, not a cache:
   renews the cert on its own once the container is up. The A record must already
   resolve. Check: `podman exec mailserver ls /certs/mail.xarxax.xyz` (cert.pem, key.pem).
   Let's Encrypt allows only 5 failed validations per hour per name, so fix DNS first.
-- The container shuts down after 120 s without any account, so create it before `up`:
-  `./mail.sh add-user xarxax@xarxax.xyz` (prompts for the password).
+- The container shuts down after 120 s without any account, so create them before `up`.
+  This repo's setup script does it from two lists: `ACCOUNTS` are plain mailboxes,
+  `LIMITED` (business@, consultant@) are normal mailboxes with a quota
+  (`./mail.sh add-limited <addr> <size>`). By hand: `./mail.sh add-user <addr>`
+  (prompts for the password).
 - DKIM is generated once and never overwritten (do not use `--force`, it would
   invalidate the published key):
   ```
@@ -112,3 +115,5 @@ Copying `config/` keeps the same DKIM key, so the published record stays valid.
 - dnscontrol without `NO_PURGE` deletes records that are not listed. Always preview.
 - A duplicated `var VPS` in `dnsconfig.js` silently uses the last one.
 - Server logs "You need at least one mail account" and exits: create the account first.
+- `add-limited` used to also block sending (`<addr> REJECT` in `config/postfix-send-access.cf`).
+  It no longer does, but an old line there still blocks that address: delete it and restart.

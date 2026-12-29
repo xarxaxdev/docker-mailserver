@@ -17,7 +17,7 @@ usage() {
   cat <<EOF
 usage: ./mail.sh <command>
   add-user <addr>            create a mailbox (prompts for password)
-  add-limited <addr> <size>  create a receive-only mailbox with a size limit
+  add-limited <addr> <size>  create a mailbox with a size limit
   del-user <addr>            delete a mailbox account (mail files stay in data/)
   alias <alias> <target>     add an alias
   dkim                       generate DKIM keys (if missing) and print the DNS value
@@ -36,12 +36,10 @@ case "$cmd" in
     read -rsp "password for $addr: " pw; echo
     dms email add "$addr" "$pw"
     ;;
-  add-limited)   # only adds what is missing; the send block needs down + up
+  add-limited)
     addr=${1:?address required} size=${2:?size required, e.g. 500M}
     grep -qs "^$addr|" config/postfix-accounts.cf || bash "$SELF" add-user "$addr"
     grep -qsxF "$addr:$size" config/dovecot-quotas.cf || dms quota set "$addr" "$size"
-    grep -qsF "$addr" config/postfix-send-access.cf ||
-      echo "$addr REJECT" >> config/postfix-send-access.cf   # "setup email restrict" needs a running Postfix
     ;;
   del-user)
     dms email del -y "${1:?address required}"

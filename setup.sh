@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
 ACCOUNTS=(xarxax@xarxax.xyz)
-LIMITED=("business@xarxax.xyz 500M")   # receive only, with a size limit
+LIMITED=("business@xarxax.xyz 500M" "consultant@xarxax.xyz 500M")   # size-limited
 
 grep -q '^SPOOF_PROTECTION=1' mailserver.env ||
   { echo "set SPOOF_PROTECTION=1 in mailserver.env first" >&2; exit 1; }
