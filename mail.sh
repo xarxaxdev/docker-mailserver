@@ -20,8 +20,8 @@ usage: ./mail.sh <command>
   add-limited <addr> <size>  create a mailbox with a size limit
   del-user <addr>            delete a mailbox account (mail files stay in data/)
   alias <alias> <target>     add an alias
-  dkim                       generate DKIM keys (if missing) and print the DNS value
-  dkim-js                    print "var DKIM = ..." for dnscontrol (dkim.js)
+  dkim [domain]              generate DKIM keys (if missing) and print the DNS value
+  dkim-js [domain]           print "var DKIM = ..." for dnscontrol (dkim.js)
   up | down | logs           manage the container
   list                       list mailboxes
 EOF
@@ -48,12 +48,12 @@ case "$cmd" in
     dms alias add "${1:?alias required}" "${2:?target required}"
     ;;
   dkim)
-    compgen -G 'config/rspamd/dkim/*.public.dns.txt' >/dev/null || dms config dkim
+    compgen -G "config/rspamd/dkim/*${1:-xarxax.xyz}*.public.dns.txt" >/dev/null || dms config dkim domain "${1:-xarxax.xyz}"
     echo "--- DKIM TXT value ---"
-    bash "$SELF" dkim-js | sed 's/^var DKIM = "//; s/";$//'
+    bash "$SELF" dkim-js "$@" | sed 's/^var DKIM = "//; s/";$//'
     ;;
  dkim-js)
-    f=$(compgen -G 'config/rspamd/dkim/*.public.dns.txt' | head -1) || true
+    f=$(compgen -G "config/rspamd/dkim/*${1:-xarxax.xyz}*.public.dns.txt" | head -1) || true
     [[ -n $f ]] || { echo "no DKIM key yet, run: $SELF dkim" >&2; exit 1; }
     val=$(tr -d '\n' < "$f")
     [[ $val == v=DKIM1* ]] || { echo "unexpected DKIM file format: $f" >&2; exit 1; }
